@@ -35,8 +35,8 @@ CS = CoordinateSystem()
 
 CS.createPolyline("testObj01.obj")
 
-CS.addPoint(point01)
-CS.addPoint(point02)
+#CS.addPoint(point01)
+#CS.addPoint(point02)
 
 # print polyline
 print(CS.getActivePolyline())
@@ -58,7 +58,7 @@ fig, ax = plt.subplots()
 # helper functions
 # ======================================
 
-def findNearestPoint(point: Point, max_distance: float = 1.0):
+def findNearestPoint(point: Point, max_distance: float = 10.0):
     tmpPoints = CS.points.copy()
     for line in CS.polylines:
         tmpPoints.extend(line.points)
@@ -84,11 +84,11 @@ def findNearestPoint(point: Point, max_distance: float = 1.0):
     return None
 
 
-
 # ===========================================
 # interactive mathplot window
 # ======================================
 def redraw():
+    print("redraw")
     """Zeichnet das Fenster neu und passt den Bildausschnitt an alle Punkte an (min/max +- 10)."""
     ax.cla()
     ax.grid(True, linestyle="--", alpha=0.5)
@@ -100,6 +100,8 @@ def redraw():
 
     for bezier in CS.beziercurves:
         current_points.extend(bezier.bezier_points)
+        for stage in bezier.decastel_points:
+            current_points.extend(stage)
 
     # 2. Bounding Box berechnen (min/max +- 10)
     if current_points:
@@ -120,13 +122,15 @@ def redraw():
     for p in CS.points:
         p.draw(ax, color="blue", marker="o", size=8)
 
-    curve1.draw(ax)
+    # todo bezier bernstein
     curve1.bezierMitdeCasteljau(steps=0.2)
-    curve1.draw_castel(ax,2.0,size=5,color="orange")
-    curve1.draw_castel(ax,-1.0,size=5,color="pink")
+    curve1.bezierMitBersteinpolynom(steps=0.2)
+    #curve1.draw_castel(ax,2.0,size=5,color="orange")
+    curve1.draw_castel(ax,CS.t,size=5,color="blue")
+    curve1.draw(ax)
 
     ax.set_title(
-        f"Modus: {current_mode.upper()}  | [P]an [B]addPoint [A]dd  [M]ove  [D]elete  [ESC] Normal"
+        f"Modus: {current_mode.upper()}  | [P]an [B]addPoint [A]dd  [M]ove  [D]elete  [ESC] Normal [T]-Change"
     )
     fig.canvas.draw_idle()
 
@@ -138,7 +142,7 @@ def on_key(event):
     global current_mode, selected_point
 
 
-    if event.key in ("a", "d", "m","b"):
+    if event.key in ("a", "d", "m","b","t"):
         current_mode = event.key
         selected_point = None
         ax.set_title(f"Modus: {current_mode.upper()} - Klicke ins Fenster (Esc zum Abbrechen)")
@@ -162,26 +166,31 @@ def on_click(event):
         CS.points.append(clicked)
         redraw()
 
+    if current_mode == "t":
+        print("New T: ", end="", flush=True)
+        new_t = float(sys.stdin.readline().strip())
+
+        CS.t = new_t
+
+        redraw()
+
     if current_mode == "a":
         # Zu erster Polyline hinzufügen
 
         if CS.polylines:
 
-            CS.getActivePolyline().points.append(clicked)
             # index von neu hinzugefügtem punkt
-            indexOfAddedPoint = CS.getActivePolyline().lastPointIndex()
-            print(indexOfAddedPoint)
 
             print("Index in face: ", end="", flush=True)
             idx_line = int(sys.stdin.readline().strip())
-            CS.getActivePolylineFace().add_index(idx_line,indexOfAddedPoint)
-
+            CS.getActivePolyline().addPoint(idx_line,clicked)
             redraw()
 
     elif current_mode == "p":
         current_mode = "idle"
 
     elif current_mode == "d":
+
         target = findNearestPoint(clicked)
         if target:
             if target in CS.points:
@@ -189,9 +198,7 @@ def on_click(event):
 
             line = CS.getActivePolyline()
             if target in line.points:
-                idx_line = line.points.index(target)
-                for f in line.faces:
-                    f.remove_value(idx_line)
+                line.points.remove(target)
 
             redraw()
 
@@ -215,6 +222,5 @@ def on_click(event):
 # Event-Handler verknüpfen (kein while True, kein ginput mehr nötig!)
 fig.canvas.mpl_connect("key_press_event", on_key)
 fig.canvas.mpl_connect("button_press_event", on_click)
-
 redraw()
 plt.show()

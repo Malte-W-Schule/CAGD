@@ -1,4 +1,5 @@
 import csv
+import math
 from math import sqrt
 
 from numpy.polynomial.polynomial import polyline
@@ -14,6 +15,7 @@ class CoordinateSystem:
     polylines = []
     beziercurves= []
     points = []
+    t = 0.5
 
     def __init__(self):
         self.points = []
@@ -45,8 +47,38 @@ class BezierCurve:
         self.polyline = polyline
         self.decastel_points = []
         self.bezier_points = []
+        self.bernstein_points = []
         self.t_min = -1.0
         self.t_max = 2.0
+
+    def bezierMitBersteinpolynom(self, steps=0.1):
+        self.bernstein_points = []
+        t = 0
+        while t <= 1 + 1e-9:
+
+            new_point_x = 0
+            new_point_y = 0
+            n = len(self.polyline.points) -1
+            for (i, point) in enumerate(self.polyline.points):
+                new_point_x += point.x * self.bernsteinpolynom(n, i, t)
+                new_point_y += point.y * self.bernsteinpolynom(n, i, t)
+            new_point = Point(new_point_x, new_point_y)
+
+            self.bernstein_points.append(new_point)
+
+            t += steps
+
+
+
+    def bernsteinpolynom(self, n, i, t):
+        return self.binomialkoeffizient(n,i) * (t**i) * ((1-t)**(n-i))
+
+
+
+    def binomialkoeffizient(self,n,i):
+        # (n!)/(i!*(n-i)!)
+        return math.comb(n,i)
+
 
     def calcCastelPoint(self,a:Point, b:Point, t:float):
         # -1 < t < 2
@@ -63,7 +95,7 @@ class BezierCurve:
         return new_point
         """
 
-    def draw(self,ax,color="green",size=1):
+    def draw(self,ax,color="green",color2="orange",size=1):
         last_point = None
         for point in self.bezier_points:
             print(point)
@@ -79,24 +111,75 @@ class BezierCurve:
                 )
             last_point = point
 
+        last_point = None
+        for point in self.bernstein_points:
+            print(point)
+            point.draw(ax, color=color, size=size)
 
+            if last_point is not None:
+                # Linie zwischen letztem und aktuellem Punkt ziehen:
+                ax.plot(
+                    [last_point.x, point.x],
+                    [last_point.y, point.y],
+                    color=color2,
+                    linestyle="-",
+                )
+            last_point = point
 
-    def draw_castel(self, ax,t:float,size=8,color="green"):
+    def draw_castel(self, ax, t: float, size=8, color="green"):
+        # Merke dir die aktuellen Kurvenpunkte
+        backup_bezier_points = list(self.bezier_points)
+
+        # deCasteljau berechnet self.decastel_points neu
         self.deCasteljau(t)
-        for stage in self.decastel_points:
+
+        # Stelle die ursprünglichen Kurvenpunkte wieder her, damit keine Extra-Punkte in der Kurve landen!
+        self.bezier_points = backup_bezier_points
+
+
+        for (i,stage) in enumerate(self.decastel_points):
+            last_point = None
+
+            if i > 0:
+                stage_old = self.decastel_points[i-1][0]
+                stage_new = self.decastel_points[i][0]
+                ax.plot(
+                    [stage_old.x, stage_new.x],
+                    [stage_old.y, stage_new.y],
+                    color=color,
+                    linestyle="-",
+                )
+                stage_old = self.decastel_points[i - 1][-1]
+                stage_new = self.decastel_points[i][-1]
+                ax.plot(
+                    [stage_old.x, stage_new.x],
+                    [stage_old.y, stage_new.y],
+                    color=color,
+                    linestyle="-",
+                )
+
             for point in stage:
-                print(point)
-                point.draw(ax, color=color,size=size)
+
+                point.draw(ax, color=color, size=size)
+                if last_point is not None:
+                    # Linie zwischen letztem und aktuellem Punkt ziehen:
+                    ax.plot(
+                        [last_point.x, point.x],
+                        [last_point.y, point.y],
+                        color=color,
+                        linestyle="-",
+                    )
+                last_point = point
 
 
 
-    def bezierMitdeCasteljau(self,steps=0.1):
+    def bezierMitdeCasteljau(self, steps=0.1):
         self.bezier_points = []
-        scale = 100
-        for i in range(int(self.t_min * scale),int(self.t_max*(scale)),int(steps*scale)):
-            self.deCasteljau(i/scale,)
-        print(f"castelLen: {len(self.bezier_points)}")
+        t = self.t_min
 
+        while t <= self.t_max + 1e-9:
+            self.deCasteljau(t)
+            t += steps
 
     def deCasteljau(self, t:float):
         deCastelPoints = [list(self.polyline.points)]
@@ -144,12 +227,10 @@ class Point(GeometricObject):
         ax.plot(self.x, self.y, marker=marker, color=color, markersize=size)
 
 class Polyline:
-    points = []
-    faces = []
 
     def __init__(self):
         self.points = []
-        self.faces = []
+
 
     def readFile(self, filename):
         with open(filename) as f:
@@ -158,49 +239,24 @@ class Polyline:
                     x = float(line.split()[1])
                     y = float(line.split()[2])
                     self.points.append(Point(x, y))
-                if line.split()[0] == "f":
-                    self.faces.append(self.create_face(line.split()[1:]))# cut from 1-end
+                #if line.split()[0] == "f":
+                #    self.faces.append(self.create_face(line.split()[1:]))# cut from 1-end
 
-    def recreateLine(self,list):
-        self.points = []    # liste leeren
-        self.faces = []
-
-        face_index_list = []
-        for point in list:
-            self.points.append(point)
-            face_index_list.append(len(self.points)-1)
-        face = Face(face_index_list)
-        self.faces.append(face)
         
 
     def __str__(self) -> str:
         # printed points list
-
         points_str = " [".join(str(p)+"]" for p in self.points)
-        faces_str = "; ".join(str(f) for f in self.faces)
 
         return (
             f"=== POLYLINE ==="
             f"Points: [{points_str}\n"
-            f"{faces_str}\n"
             f"================"
         )
 
     def lastPointIndex(self):
         return int(len(self.points)-1)
 
-    def create_face(self,faceblueprintline:list):
-        """
-        Args:
-            faceblueprintline: list of lines des Punk
-
-        Return:
-             Face
-        """
-        indexlist = []
-        for element in faceblueprintline:
-            indexlist.append((int(element)-1))
-        return Face(indexlist)
 
     def addPoint(self,index:int,point:Point):
         """Fuegt einen vorhandenen Punkt anhand des Index in den Polygonzug ein.
@@ -263,45 +319,22 @@ class Polyline:
 
     def draw(self, ax, color="red", marker="o", size=8):
 
-        for f in self.faces:
+        #for f in self.faces:
 
-            last_point = None
-            for index in f.indexList:
-                # index
-                current_point = self.points[index]
-                current_point.draw(ax, color=color, marker=marker, size=size)
-                if last_point is not None:
-                    # Linie zwischen letztem und aktuellem Punkt ziehen:
-                    ax.plot(
-                        [last_point.x, current_point.x],
-                        [last_point.y, current_point.y],
-                        color=color,
-                        linestyle="-",
-                    )
-                last_point = current_point
-
-
-class Face:
-    def __init__(self,indexList:list):
-        self.indexList = indexList
-
-    def add_index(self,index:int,value:int):
-        self.indexList.insert(index,value)
-
-    def remove_index(self,index:int):
-        self.indexList.pop(index)
-
-    def remove_value(self,value:int):
-        self.indexList = [x for x in self.indexList if x != value]
-        print(self.indexList)
-
-    def __str__(self) -> str:
-        # Ruft str(p) für jeden Punkt auf und trennt sie mit Zeilenumbruch
-        index_str = "; ".join(str(p) for p in self.indexList)
-        return (
-            f"=== {type(self).__name__} ({len(self.indexList)} Points): "
-            f"{index_str}"
-        )
+        last_point = None
+        for point in self.points:
+            # index
+            current_point = point
+            current_point.draw(ax, color=color, marker=marker, size=size)
+            if last_point is not None:
+                # Linie zwischen letztem und aktuellem Punkt ziehen:
+                ax.plot(
+                    [last_point.x, current_point.x],
+                    [last_point.y, current_point.y],
+                    color=color,
+                    linestyle="-",
+                )
+            last_point = current_point
 
 
 def lenght_geoObject(obj: GeometricObject):
