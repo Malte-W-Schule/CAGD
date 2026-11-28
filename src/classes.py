@@ -48,8 +48,29 @@ class BezierCurve:
         self.decastel_points = []
         self.bezier_points = []
         self.bernstein_points = []
+        self.bernsteine = []
         self.t_min = -1.0
         self.t_max = 2.0
+
+    def bezierMitBersteinpolynomfake(self, steps=0.1):
+        self.bernsteine = []
+        n = len(self.polyline.points) - 1
+
+        # für punkt bernstein erstellen
+        for (i,point) in enumerate(self.polyline.points):
+            bernstein = []
+            t = 0.0
+
+            while t <= 1 + 1e-9:
+                faktor = self.bernsteinpolynom(n, i, t)
+
+                bernstein.append((t,faktor))
+
+                # while end
+                t += steps
+            self.bernsteine.append(bernstein)
+
+
 
     def bezierMitBersteinpolynom(self, steps=0.1):
         self.bernstein_points = []
@@ -59,6 +80,7 @@ class BezierCurve:
             new_point_x = 0
             new_point_y = 0
             n = len(self.polyline.points) -1
+
             for (i, point) in enumerate(self.polyline.points):
                 new_point_x += point.x * self.bernsteinpolynom(n, i, t)
                 new_point_y += point.y * self.bernsteinpolynom(n, i, t)
@@ -68,6 +90,7 @@ class BezierCurve:
 
             t += steps
 
+        self.bezierMitBersteinpolynomfake(steps=steps)
 
 
     def bernsteinpolynom(self, n, i, t):
@@ -125,6 +148,26 @@ class BezierCurve:
                     linestyle="-",
                 )
             last_point = point
+
+        # bernsteine malen
+        for bernstein in self.bernsteine:
+            last_point = None
+            for p in bernstein:
+                x = p[0]
+                y = p[1]
+                point = Point(x,y)
+                point.draw(ax, color=color, size=size)
+
+                if last_point is not None:
+                    # Linie zwischen letztem und aktuellem Punkt ziehen:
+                    ax.plot(
+                        [last_point.x, point.x],
+                        [last_point.y, point.y],
+                        color="pink",
+                        linestyle="-",
+                    )
+                last_point = point
+
 
     def draw_castel(self, ax, t: float, size=8, color="green"):
         # Merke dir die aktuellen Kurvenpunkte
