@@ -98,11 +98,6 @@ def redraw():
     for line in CS.polylines:
         current_points.extend(line.points)
 
-    for bezier in CS.beziercurves:
-        current_points.extend(bezier.bezier_points)
-        for stage in bezier.decastel_points:
-            current_points.extend(stage)
-
     # 2. Bounding Box berechnen (min/max +- 10)
     if current_points:
         xs = [p.x for p in current_points]

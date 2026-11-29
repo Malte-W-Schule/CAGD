@@ -30,6 +30,9 @@ class CoordinateSystem:
     def addBezierCurve(self, beziercurve:BezierCurve):
         self.beziercurves.append(beziercurve)
 
+    def getActiveBezierCurve(self):
+        return self.beziercurves[-1]
+
     def createPolyline(self,filename:str):
         poly = Polyline()
         poly.readFile(filename)
@@ -44,53 +47,51 @@ class CoordinateSystem:
 class BezierCurve:
 
     def __init__(self, polyline:Polyline):
+        
         self.polyline = polyline
+        # Decastel jauch
+        self.decastel_help_points = []
         self.decastel_points = []
-        self.bezier_points = []
+        # bernstein
+        self.bernstein_help_points= []
         self.bernstein_points = []
-        self.bernsteine = []
+        # t
         self.t_min = -1.0
         self.t_max = 2.0
-
-    def bezierMitBersteinpolynomfake(self, steps=0.1):
-        self.bernsteine = []
-        n = len(self.polyline.points) - 1
-
-        # für punkt bernstein erstellen
-        for (i,point) in enumerate(self.polyline.points):
-            bernstein = []
-            t = 0.0
-
-            while t <= 1 + 1e-9:
-                faktor = self.bernsteinpolynom(n, i, t)
-
-                bernstein.append((t,faktor))
-
-                # while end
-                t += steps
-            self.bernsteine.append(bernstein)
-
 
 
     def bezierMitBersteinpolynom(self, steps=0.1):
         self.bernstein_points = []
+        # For each Punkt, eigene Unterliste: [[], [], ...]
+        self.bernstein_help_points = [[] for _ in self.polyline.points]
+
+        n = len(self.polyline.points) - 1
         t = 0
+        # Go Through T (counter for steps/time)
         while t <= 1 + 1e-9:
 
             new_point_x = 0
             new_point_y = 0
             n = len(self.polyline.points) -1
 
+            # Go Through Points (adds each points influence to the current point/step)
             for (i, point) in enumerate(self.polyline.points):
-                new_point_x += point.x * self.bernsteinpolynom(n, i, t)
-                new_point_y += point.y * self.bernsteinpolynom(n, i, t)
+
+                faktor = self.bernsteinpolynom(n, i, t)
+
+                new_point_x += point.x * faktor
+                new_point_y += point.y * faktor
+
+                # append step/t ; faktor/influence, to the corresponding list of the point
+                self.bernstein_help_points[i].append((t,faktor))
+
             new_point = Point(new_point_x, new_point_y)
+
 
             self.bernstein_points.append(new_point)
 
             t += steps
 
-        self.bezierMitBersteinpolynomfake(steps=steps)
 
 
     def bernsteinpolynom(self, n, i, t):
@@ -118,11 +119,11 @@ class BezierCurve:
         return new_point
         """
 
-    def draw(self,ax,color="green",color2="orange",size=1):
+    def draw_point_list(self,ax,point_list,color="green",size=1,):
         last_point = None
-        for point in self.bezier_points:
+        for point in point_list:
             print(point)
-            point.draw(ax,color=color,size=size)
+            point.draw(ax, color=color, size=size)
 
             if last_point is not None:
                 # Linie zwischen letztem und aktuellem Punkt ziehen:
@@ -134,25 +135,11 @@ class BezierCurve:
                 )
             last_point = point
 
-        last_point = None
-        for point in self.bernstein_points:
-            print(point)
-            point.draw(ax, color=color, size=size)
+    def draw_point_list_with_inner(self,ax,point_list,color="green",size=1):
 
-            if last_point is not None:
-                # Linie zwischen letztem und aktuellem Punkt ziehen:
-                ax.plot(
-                    [last_point.x, point.x],
-                    [last_point.y, point.y],
-                    color=color2,
-                    linestyle="-",
-                )
-            last_point = point
-
-        # bernsteine malen
-        for bernstein in self.bernsteine:
+        for points in point_list:
             last_point = None
-            for p in bernstein:
+            for p in points:
                 x = p[0]
                 y = p[1]
                 point = Point(x,y)
@@ -169,31 +156,48 @@ class BezierCurve:
                 last_point = point
 
 
+    def draw_decastel_points(self,ax,color="green",size=1):
+        self.draw_point_list(ax,self.decastel_points,color=color,size=size)
+
+    def draw_bernstein_points(self,ax,color="orange",size=1):
+        self.draw_point_list(ax, self.bernstein_points, color=color, size=size)
+
+    def draw_bernstein_help_points(self,ax,color="pink",size=1):
+        self.draw_point_list_with_inner(self, ax,self.bernstein_help_points, color="green", size=1)
+
+
+    def draw(self,ax,color_decastel="green",color_bernstein="orange",color_bernstein_help = "pink",size=1):
+
+        self.draw_decastel_points(ax,color=color_decastel,size=size)
+        self.draw_bernstein_points(ax,color=color_bernstein,size=size)
+        self.draw_bernstein_help_points(ax,color=color_bernstein_help,size=size)
+        
+
     def draw_castel(self, ax, t: float, size=8, color="green"):
         # Merke dir die aktuellen Kurvenpunkte
-        backup_bezier_points = list(self.bezier_points)
+        backup_decastel_points = list(self.decastel_points)
 
-        # deCasteljau berechnet self.decastel_points neu
+        # deCasteljau berechnet self.decastel_help_points neu
         self.deCasteljau(t)
 
         # Stelle die ursprünglichen Kurvenpunkte wieder her, damit keine Extra-Punkte in der Kurve landen!
-        self.bezier_points = backup_bezier_points
+        self.decastel_points = backup_decastel_points
 
 
-        for (i,stage) in enumerate(self.decastel_points):
+        for (i,stage) in enumerate(self.decastel_help_points):
             last_point = None
 
             if i > 0:
-                stage_old = self.decastel_points[i-1][0]
-                stage_new = self.decastel_points[i][0]
+                stage_old = self.decastel_help_points[i-1][0]
+                stage_new = self.decastel_help_points[i][0]
                 ax.plot(
                     [stage_old.x, stage_new.x],
                     [stage_old.y, stage_new.y],
                     color=color,
                     linestyle="-",
                 )
-                stage_old = self.decastel_points[i - 1][-1]
-                stage_new = self.decastel_points[i][-1]
+                stage_old = self.decastel_help_points[i - 1][-1]
+                stage_new = self.decastel_help_points[i][-1]
                 ax.plot(
                     [stage_old.x, stage_new.x],
                     [stage_old.y, stage_new.y],
@@ -217,7 +221,7 @@ class BezierCurve:
 
 
     def bezierMitdeCasteljau(self, steps=0.1):
-        self.bezier_points = []
+        self.decastel_points = []
         t = self.t_min
 
         while t <= self.t_max + 1e-9:
@@ -239,9 +243,9 @@ class BezierCurve:
                 next_points.append(self.calcCastelPoint(current_point, next_point, t))
                 # i - i+1
             deCastelPoints.append(next_points)
-        self.decastel_points = deCastelPoints
-        #print(self.decastel_points)
-        self.bezier_points.append((deCastelPoints[-1][-1]))
+        self.decastel_help_points = deCastelPoints
+        #print(self.decastel_help_points)
+        self.decastel_points.append((deCastelPoints[-1][-1]))
 
 
 
