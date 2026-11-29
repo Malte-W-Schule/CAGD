@@ -3,6 +3,7 @@
 # === I M P O R T ===
 # =================================
 import sys
+from operator import truediv
 from os import remove
 
 from matplotlib.backend_bases import MouseButton
@@ -15,9 +16,6 @@ import matplotlib.pyplot as plt
 from matplotlib.backend_bases import MouseButton
 from classes import*
 
-# =================================
-# === C O D E ===
-# =================================
 
 # ===========================================
 # INIT Objects
@@ -52,7 +50,7 @@ testObject = sub_geoObjects(point02, point01)
 # ===========================================
 
 # 1. Plot erstellen und sichtbar machen
-fig, ax = plt.subplots()
+fig, (ax, ax_bernstein) = plt.subplots(1, 2, figsize=(12, 5))
 
 # ===========================================
 # helper functions
@@ -87,9 +85,15 @@ def findNearestPoint(point: Point, max_distance: float = 10.0):
 # ===========================================
 # interactive mathplot window
 # ======================================
+
+
+# TOGGLES
+toggle_decastel = True
+toggle_bernstein = True
+toggle_hilfsgatter = True
+
 def redraw():
     print("redraw")
-    """Zeichnet das Fenster neu und passt den Bildausschnitt an alle Punkte an (min/max +- 10)."""
     ax.cla()
     ax.grid(True, linestyle="--", alpha=0.5)
 
@@ -117,15 +121,24 @@ def redraw():
     for p in CS.points:
         p.draw(ax, color="blue", marker="o", size=8)
 
-    # todo bezier bernstein
+    # Draw Curve
+
     curve1.bezierMitdeCasteljau(steps=0.2)
     curve1.bezierMitBersteinpolynom(steps=0.2)
-    #curve1.draw_castel(ax,2.0,size=5,color="orange")
-    curve1.draw_castel(ax,CS.t,size=5,color="blue")
-    curve1.draw(ax)
+
+    if toggle_hilfsgatter:
+        curve1.draw_castel(ax,CS.t,size=5,color="blue")
+
+    curve1.draw(ax,
+                ax_bernstein=ax_bernstein,
+                draw_bernstein=toggle_bernstein,
+                draw_decastel=toggle_decastel)
 
     ax.set_title(
-        f"Modus: {current_mode.upper()}  | [P]an [B]addPoint [A]dd  [M]ove  [D]elete  [ESC] Normal [T]-Change"
+        f"Modus: {current_mode.upper()}  \n"
+        f"[P]an [B]addPoint [A]dd  [M]ove  [D]elete  \n"
+        f"[ESC] Normal [T]-Change \n"
+        f"[1]-tog-dec [2]-tog-bern [3]-tog-hilfs"
     )
     fig.canvas.draw_idle()
 
@@ -133,11 +146,12 @@ def redraw():
 current_mode = "idle"  # Mögliche Modi: 'idle', 'add', 'addPoint' 'delete', 'move_select', 'move_place'
 selected_point = None
 
+
 def on_key(event):
-    global current_mode, selected_point
+    global current_mode, selected_point,toggle_hilfsgatter
 
 
-    if event.key in ("a", "d", "m","b","t"):
+    if event.key in ("a", "d", "m","b","t","1","2","3"):
         current_mode = event.key
         selected_point = None
         ax.set_title(f"Modus: {current_mode.upper()} - Klicke ins Fenster (Esc zum Abbrechen)")
@@ -149,12 +163,25 @@ def on_key(event):
         fig.canvas.draw_idle()
 
 def on_click(event):
-    global current_mode, selected_point
+    global current_mode, selected_point,toggle_bernstein,toggle_decastel,toggle_hilfsgatter
     # Klicks ignorieren, wenn außerhalb der Achsen oder die Toolbar im Pan/Zoom-Modus ist
     if event.inaxes != ax or fig.canvas.manager.toolbar.mode != "":
         return
 
     clicked = Point(event.xdata, event.ydata)
+
+    if current_mode == "1":
+        toggle_decastel = not toggle_decastel
+        redraw()
+
+    if current_mode == "2":
+        toggle_bernstein = not toggle_bernstein
+        redraw()
+
+    if current_mode == "3":
+        toggle_hilfsgatter = not toggle_hilfsgatter
+        redraw()
+
 
     if current_mode == "b":
 

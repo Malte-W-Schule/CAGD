@@ -2,6 +2,7 @@ import csv
 import math
 from math import sqrt
 
+from matplotlib import pyplot as plt
 from numpy.polynomial.polynomial import polyline
 
 
@@ -156,22 +157,37 @@ class BezierCurve:
                 last_point = point
 
 
-    def draw_decastel_points(self,ax,color="green",size=1):
+    def draw_decastel_points(self,ax,color,size=1):
         self.draw_point_list(ax,self.decastel_points,color=color,size=size)
 
-    def draw_bernstein_points(self,ax,color="orange",size=1):
+    def draw_bernstein_points(self,ax,color,size=1):
         self.draw_point_list(ax, self.bernstein_points, color=color, size=size)
 
-    def draw_bernstein_help_points(self,ax,color="pink",size=1):
-        self.draw_point_list_with_inner(self, ax,self.bernstein_help_points, color="green", size=1)
+    def draw_bernstein_help_points(self,color,ax=None,size=1):
 
+        if ax is not None:
+            self.draw_point_list_with_inner(ax,self.bernstein_help_points,color=color,size=size)
+            ax.set_xlabel("t")
+            ax.set_ylabel("Gewicht")
 
-    def draw(self,ax,color_decastel="green",color_bernstein="orange",color_bernstein_help = "pink",size=1):
+    def draw(self,
+             ax,
+             ax_bernstein=None,
+             color_decastel="green",
+             color_bernstein="orange",
+             color_bernstein_help = "pink",
+             size=1,
+             draw_decastel=True,
+             draw_bernstein=True):
 
-        self.draw_decastel_points(ax,color=color_decastel,size=size)
-        self.draw_bernstein_points(ax,color=color_bernstein,size=size)
-        self.draw_bernstein_help_points(ax,color=color_bernstein_help,size=size)
-        
+        if draw_decastel:
+            self.draw_decastel_points(ax,color=color_decastel,size=size)
+
+        if draw_bernstein:
+            self.draw_bernstein_points(ax,color=color_bernstein,size=size)
+
+        self.draw_bernstein_help_points(color_bernstein_help,ax=ax_bernstein,size=size)
+
 
     def draw_castel(self, ax, t: float, size=8, color="green"):
         # Merke dir die aktuellen Kurvenpunkte
