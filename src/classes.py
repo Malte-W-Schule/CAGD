@@ -63,6 +63,7 @@ class BezierCurve:
 
     def bezierMitBersteinpolynom(self, steps=0.1):
         self.bernstein_points = []
+        self.bernstein_help_points = []
         # For each Punkt, eigene Unterliste: [[], [], ...]
         self.bernstein_help_points = [[] for _ in self.polyline.points]
 
@@ -123,7 +124,7 @@ class BezierCurve:
     def draw_point_list(self,ax,point_list,color="green",size=1,):
         last_point = None
         for point in point_list:
-            print(point)
+            #print(point)
             point.draw(ax, color=color, size=size)
 
             if last_point is not None:

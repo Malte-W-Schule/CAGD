@@ -95,6 +95,7 @@ toggle_hilfsgatter = True
 def redraw():
     print("redraw")
     ax.cla()
+    ax_bernstein.cla()
     ax.grid(True, linestyle="--", alpha=0.5)
 
     # 1. Alle aktuell vorhandenen Punkte sammeln
@@ -123,8 +124,10 @@ def redraw():
 
     # Draw Curve
 
-    curve1.bezierMitdeCasteljau(steps=0.2)
-    curve1.bezierMitBersteinpolynom(steps=0.2)
+    curve1.bezierMitdeCasteljau(steps=0.1)
+    print(len(curve1.bernstein_help_points))
+    curve1.bezierMitBersteinpolynom(steps=0.1)
+    print(len(curve1.bernstein_help_points))
 
     if toggle_hilfsgatter:
         curve1.draw_castel(ax,CS.t,size=5,color="blue")
@@ -146,10 +149,8 @@ def redraw():
 current_mode = "idle"  # Mögliche Modi: 'idle', 'add', 'addPoint' 'delete', 'move_select', 'move_place'
 selected_point = None
 
-
 def on_key(event):
     global current_mode, selected_point,toggle_hilfsgatter
-
 
     if event.key in ("a", "d", "m","b","t","1","2","3"):
         current_mode = event.key
@@ -181,7 +182,6 @@ def on_click(event):
     if current_mode == "3":
         toggle_hilfsgatter = not toggle_hilfsgatter
         redraw()
-
 
     if current_mode == "b":
 
