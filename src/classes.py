@@ -61,27 +61,21 @@ class BezierCurve:
         self.t_max = 2.0
 
     def ableitung_bernstein(self,t=0.5):
+        result_point = Point(0, 0)
+        # (n-1) punkte errechnen
 
-        result_point = Point(0,0)
-        n = len(self.polyline.points)
+        velocity_points = []
+        for (i, current_point) in enumerate(self.polyline.points):
+       
+            # punkt mit i+1 point (sofern nich max len)
 
-        #if j < 0 or j > n:
-        #    return 0
+            if i < len(self.polyline.points)-1:
 
-        for j in range(0,n-1):
+                next_point = self.polyline.points[i+1]
+                velocity_points.append(sub_geoObjects(current_point,next_point)) # errechnet velocity
 
-            next_point = self.polyline.points[j+1]
-            current_point = self.polyline.points[j]
-            bernstein = self.bernsteinpolynom(n, j, t)
-            calc_point = sub_geoObjects(next_point,current_point)
-            calc_point = skalar_multiplication(calc_point,bernstein)
-            result_point = add_geoObjects(calc_point,result_point)
+        print(velocity_points)
 
-
-        result = skalar_multiplication(result_point,n)
-
-        print(f"{result.x},{result.y}")
-        return (result.x,result.y)
 
 
     def bezierMitBersteinpolynom(self, steps=0.1):
