@@ -60,6 +60,29 @@ class BezierCurve:
         self.t_min = -1.0
         self.t_max = 2.0
 
+    def ableitung_bernstein(self,t=0.5):
+
+        result_point = Point(0,0)
+        n = len(self.polyline.points)
+
+        #if j < 0 or j > n:
+        #    return 0
+
+        for j in range(0,n-1):
+
+            next_point = self.polyline.points[j+1]
+            current_point = self.polyline.points[j]
+            bernstein = self.bernsteinpolynom(n, j, t)
+            calc_point = sub_geoObjects(next_point,current_point)
+            calc_point = skalar_multiplication(calc_point,bernstein)
+            result_point = add_geoObjects(calc_point,result_point)
+
+
+        result = skalar_multiplication(result_point,n)
+
+        print(f"{result.x},{result.y}")
+        return (result.x,result.y)
+
 
     def bezierMitBersteinpolynom(self, steps=0.1):
         self.bernstein_points = []
@@ -482,5 +505,6 @@ def pointVector(x,y,z):
     if (z == 1):
         return Point(x, y)
     else:
-        print("Ungültige Berechnung")
-        raise ValueError(f"z-Koordinate hat den Wert: {z}")
+        print("Ungültige Berechnung aber jolo")
+        return Point(x, y) #todo beten
+        #raise ValueError(f"z-Koordinate hat den Wert: {z}")

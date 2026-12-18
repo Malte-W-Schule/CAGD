@@ -124,13 +124,21 @@ def redraw():
 
     # Draw Curve
 
-    curve1.bezierMitdeCasteljau(steps=0.1)
+    curve1.bezierMitdeCasteljau(steps=0.01)
     print(len(curve1.bernstein_help_points))
     curve1.bezierMitBersteinpolynom(steps=0.1)
     print(len(curve1.bernstein_help_points))
 
     if toggle_hilfsgatter:
         curve1.draw_castel(ax,CS.t,size=5,color="blue")
+
+    (pointx,pointy) = curve1.ableitung_bernstein(t=1.0)
+    ax.plot(
+        [0.0, pointx],
+        [0.0, pointy],
+        color="gray",
+        linestyle="-",
+    )
 
     curve1.draw(ax,
                 ax_bernstein=ax_bernstein,
@@ -144,7 +152,6 @@ def redraw():
         f"[1]-tog-dec [2]-tog-bern [3]-tog-hilfs"
     )
     fig.canvas.draw_idle()
-
 
 current_mode = "idle"  # Mögliche Modi: 'idle', 'add', 'addPoint' 'delete', 'move_select', 'move_place'
 selected_point = None
