@@ -60,21 +60,41 @@ class BezierCurve:
         self.t_min = -1.0
         self.t_max = 2.0
 
-    def ableitung_bernstein(self,t=0.5):
-        result_point = Point(0, 0)
-        # (n-1) punkte errechnen
+    def eval_bernstein_point(self, t: float) -> Point:
+        n = len(self.polyline.points) - 1
+        x = 0.0
+        y = 0.0
+        for i, point in enumerate(self.polyline.points):
+            faktor = self.bernsteinpolynom(n, i, t)
+            x += point.x * faktor
+            y += point.y * faktor
+        return Point(x, y)
 
-        velocity_points = []
-        for (i, current_point) in enumerate(self.polyline.points):
-       
-            # punkt mit i+1 point (sofern nich max len)
+    def ableitung_bernstein(self, t: float = 0.5):
+        points = self.polyline.points
+        n = len(points) - 1
+        if n < 1:
+            print("error, min 2 punkte")
 
-            if i < len(self.polyline.points)-1:
+        diff_vectors = [
+            sub_geoObjects(points[i + 1], points[i])
+            for i in range(n)
+        ]
 
-                next_point = self.polyline.points[i+1]
-                velocity_points.append(sub_geoObjects(current_point,next_point)) # errechnet velocity
+        vel_x = 0.0
+        vel_y = 0.0
+        for i, diff in enumerate(diff_vectors):
+            faktor = self.bernsteinpolynom(n - 1, i, t)
+            vel_x += diff.x * faktor
+            vel_y += diff.y * faktor
 
-        print(velocity_points)
+        velocity = Vector(n * vel_x, n * vel_y)
+
+        start_point = self.eval_bernstein_point(t)
+        end_point = Point(start_point.x + velocity.x, start_point.y + velocity.y)
+
+        return start_point, velocity, end_point
+
 
 
 
