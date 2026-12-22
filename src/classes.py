@@ -60,6 +60,22 @@ class BezierCurve:
         self.t_min = -1.0
         self.t_max = 2.0
 
+    def ableitung_decastel(self,ax):
+        # letzte stage holen
+        stage = self.decastel_help_points[-2]
+        print(f"bingbung {len(stage)}")
+        firstpoint = stage[0]
+        lastpoint = stage[1]
+        tangente = sub_geoObjects(lastpoint, firstpoint)
+        curvepoint = self.decastel_help_points[-1][0]
+        endpoint = add_geoObjects(curvepoint,tangente)
+        ax.plot(
+            [curvepoint.x, endpoint.x],
+            [curvepoint.y, endpoint.y],
+            color="red",
+            linestyle="-",)
+
+
     def eval_bernstein_point(self, t: float) -> Point:
         n = len(self.polyline.points) - 1
         x = 0.0
@@ -236,7 +252,6 @@ class BezierCurve:
 
         # Stelle die ursprünglichen Kurvenpunkte wieder her, damit keine Extra-Punkte in der Kurve landen!
         self.decastel_points = backup_decastel_points
-
 
         for (i,stage) in enumerate(self.decastel_help_points):
             last_point = None

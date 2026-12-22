@@ -130,6 +130,7 @@ def redraw():
     if toggle_hilfsgatter:
         curve1.draw_castel(ax,CS.t,size=5,color="blue")
 
+    curve1.ableitung_decastel(ax=ax)
     start_p, vel, end_p = curve1.ableitung_bernstein(t=CS.t)
     ax.plot([start_p.x, end_p.x], [start_p.y, end_p.y], linestyle="--")
 
@@ -144,6 +145,7 @@ def redraw():
         f"[ESC] Normal [T]-Change \n"
         f"[1]-tog-dec [2]-tog-bern [3]-tog-hilfs"
     )
+
     fig.canvas.draw_idle()
 
 current_mode = "idle"  # Mögliche Modi: 'idle', 'add', 'addPoint' 'delete', 'move_select', 'move_place'
